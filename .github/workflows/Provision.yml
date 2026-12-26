@@ -3,7 +3,7 @@ name: Provision TaleScale Beast Mode
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # Allows manual trigger from GitHub UI
+  workflow_dispatch:
 
 jobs:
   provision:
@@ -11,9 +11,6 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v3
-
-      - name: Setup PowerShell
-        uses: microsoft/setup-powershell@v1.1
 
       - name: Run Provision Script
         env:
@@ -34,9 +31,6 @@ jobs:
             Os = "Windows Server 2022"
           }
           
-          # Simulate API Call (Replace with actual TaleScale CLI/API call if needed)
-          # Example: ts-cli create-instance --region us-east-1 --ram 32 --gpu --os windows
-          
           # Simulated Output for Demo
           $InstanceId = "ts-inst-$(New-Guid).Substring(0,8)"
           $PublicIP = "198.51.100.$((Get-Random -Minimum 1 -Maximum 255))"
@@ -51,4 +45,4 @@ jobs:
           Write-Host "    Username   : $AdminUser" -ForegroundColor Yellow
           Write-Host "    Password   : $Password" -ForegroundColor Yellow
           Write-Host "--------------------------------------------------" -ForegroundColor White
-          Write-Host "💡 Tip: Use 'mstsc' to connect. The session will persist." -ForegroundColor Gray
+          Write-Host "💡 Tip: Use 'mstsc' to connect. The session will persist." -ForegroundColor Gray 
