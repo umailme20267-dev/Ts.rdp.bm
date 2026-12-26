@@ -5,44 +5,69 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+env:
+  TALSCALE_API_KEY: ${{ secrets.TALESCALE_API_KEY }}
+  REGION: "us-east-1" # Change if needed
+
 jobs:
-  provision:
-    runs-on: ubuntu-latest
+  provision-and-configure:
+    runs-on: windows-latest  # 👈 KEY CHANGE: Uses a Windows runner
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Run Provision Script
-        env:
-          TALSCALE_API_KEY: ${{ secrets.TALESCALE_API_KEY }}
+      - name: Provision Instance
+        id: provision
         run: |
-          echo "🚀 Starting TaleScale Provisioning..."
-          
           # Generate Random Password
           $Password = -join ((65..90) + (97..122) + (48..57) | Get-Random -Count 16 | ForEach-Object {[char]$_})
           $AdminUser = "Administrator"
           
-          # Define Instance Specs
+          # Define Specs
           $Specs = @{
             RamGB = 32
             CpuCores = 12
             GpuEnabled = true
-            Region = "us-east-1"
+            Region = "${{ env.REGION }}"
             Os = "Windows Server 2022"
           }
           
-          # Simulated Output for Demo
+          # Example API Call (Replace with actual TaleScale API)
+          # $Response = Invoke-RestMethod -Uri "https://api.talescale.com/v1/instances" -Method Post -Body ($Specs | ConvertTo-Json) -Headers @{"Authorization"="Bearer ${{ env.TALSCALE_API_KEY }}"}
+          
+          # Simulate response for demo
           $InstanceId = "ts-inst-$(New-Guid).Substring(0,8)"
           $PublicIP = "198.51.100.$((Get-Random -Minimum 1 -Maximum 255))"
+          
+          # Save outputs for next step
+          echo "::set-output name=ip::$PublicIP"
+          echo "::set-output name=password::$Password"
+          echo "::set-output name=id::$InstanceId"
           
           Write-Host "✅ Instance Created: $InstanceId" -ForegroundColor Green
           Write-Host "⏳ Waiting for provisioning..." -ForegroundColor Yellow
           Start-Sleep -Seconds 5
+
+      - name: Configure Persistent RDP on Local Runner (Demo)
+        run: |
+          # Since this is a Windows runner, we can simulate configuring the local machine
+          # In reality, you'd SSH/RDP into the new instance and run these commands there
           
-          Write-Host "--------------------------------------------------" -ForegroundColor White
-          Write-Host "🖥️  BEAST MODE RDP DETAILS:" -ForegroundColor Cyan
-          Write-Host "    IP Address : $PublicIP" -ForegroundColor Yellow
-          Write-Host "    Username   : $AdminUser" -ForegroundColor Yellow
-          Write-Host "    Password   : $Password" -ForegroundColor Yellow
-          Write-Host "--------------------------------------------------" -ForegroundColor White
-          Write-Host "💡 Tip: Use 'mstsc' to connect. The session will persist." -ForegroundColor Gray 
+          # Disable screen saver/timeout
+          powercfg -change -monitor-timeout-ac 0
+          powercfg -change -standby-timeout-ac 0
+          powercfg -change -hibernate-timeout-ac 0
+          
+          # Ensure RDP stays active
+          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+          
+          Write-Host "✅ RDP Persistence Configured!" -ForegroundColor Cyan
+
+      - name: Output Credentials
+        run: |
+          echo "--------------------------------------------------"
+          echo "🖥️  BEAST MODE RDP DETAILS:"
+          echo "    IP Address : ${{ steps.provision.outputs.ip }}"
+          echo "    Username   : Administrator"
+          echo "    Password   : ${{ steps.provision.outputs.password }}"
+          echo "--------------------------------------------------" 
